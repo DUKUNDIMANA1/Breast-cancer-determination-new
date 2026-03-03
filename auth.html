@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% if mode=='signin' %}Sign In{% else %}Create Account{% endif %} — BCA System</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#1047ef; --surface:#dce1ec; --surface2:#e7ebf4; --border: white
+  ;
+  --accent:#3b82f6; --text: black; --text2: black; --text3:black;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; display:flex; }
+
+.auth-bg {
+  flex:1; background:linear-gradient(135deg,#698cf7 0%,#4463f0 50%,#6d97f9 100%);
+  display:flex; align-items:center; justify-content:center; padding:40px;
+  position:relative; overflow:hidden;
+}
+.auth-bg::before {
+  content:''; position:absolute; width:600px; height:600px;
+  border-radius:50%; background:radial-gradient(circle,rgba(59,130,246,0.08),transparent 70%);
+  top:50%; left:50%; transform:translate(-50%,-50%);
+}
+.auth-bg::after {
+  content:'🔬'; position:absolute; font-size:300px; opacity:0.03;
+  top:50%; left:50%; transform:translate(-50%,-50%);
+}
+
+.auth-info { text-align:center; max-width:420px; position:relative; z-index:1; }
+.auth-logo {
+  width:72px; height:72px; background:linear-gradient(135deg,#3b82f6,#8b5cf6);
+  border-radius:20px; display:flex; align-items:center; justify-content:center;
+  font-size:32px; margin:0 auto 24px;
+}
+.auth-tagline { font-family:'Playfair Display',serif; font-size:36px; line-height:1.2; margin-bottom:16px; }
+.auth-desc { color:var(--text2); font-size:15px; line-height:1.6; }
+.auth-dots { display:flex; justify-content:center; gap:8px; margin-top:32px; }
+.dot { width:8px; height:8px; border-radius:50%; background:var(--border); }
+.dot.active { background:var(--accent); width:24px; border-radius:4px; }
+
+.auth-panel {
+  width:460px; background:var(--surface); border-left:1px solid var(--border);
+  display:flex; flex-direction:column; justify-content:center; padding:48px 40px;
+  overflow-y:auto;
+}
+.panel-title { font-size:26px; font-weight:700; margin-bottom:6px; }
+.panel-sub { color:var(--text3); font-size:14px; margin-bottom:32px; }
+
+.form-group { margin-bottom:16px; }
+.form-label { display:block; font-size:13px; color:var(--text2); margin-bottom:6px; font-weight:500; }
+.form-input {
+  width:100%; padding:11px 14px; background:var(--bg); border:1px solid var(--border);
+  border-radius:9px; color:var(--text); font-size:14px; font-family:inherit;
+  transition:border-color 0.2s;
+}
+.form-input:focus { outline:none; border-color:var(--accent); }
+.form-input::placeholder { color:var(--text3); }
+.form-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+
+.btn-submit {
+  width:100%; padding:12px; background:linear-gradient(135deg,#3b82f6,#2563eb);
+  color:white; border:none; border-radius:9px; font-size:15px; font-weight:700;
+  cursor:pointer; transition:all 0.2s; font-family:inherit; margin-top:8px;
+}
+.btn-submit:hover { transform:translateY(-1px); box-shadow:0 8px 24px rgba(59,130,246,0.3); }
+
+.switch-link { text-align:center; margin-top:20px; font-size:13px; color:var(--text3); }
+.switch-link a { color:var(--accent); text-decoration:none; font-weight:600; }
+
+.alert { padding:11px 14px; border-radius:8px; font-size:13px; margin-bottom:16px; }
+.alert-error { background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); color:#fc8181; }
+.alert-success { background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.3); color:#6ee7b7; }
+
+.default-hint { 
+  margin-top:16px; padding:10px 14px; background:rgba(59,130,246,0.08); 
+  border:1px solid rgba(59,130,246,0.2); border-radius:8px; font-size:12px; color:var(--text3);
+}
+.default-hint b { color:var(--accent); }
+
+@media (max-width:768px) {
+  .auth-bg { display:none; }
+  .auth-panel { width:100%; border-left:none; padding:32px 24px; }
+}
+</style>
+</head>
+<body>
+<div class="auth-bg">
+  <div class="auth-info">
+    <div class="auth-logo">🔬</div>
+    <div class="auth-tagline">Advanced Breast Cancer Analysis</div>
+    <div class="auth-desc">AI-powered diagnostic system combining machine learning and image processing for accurate breast cancer prediction.</div>
+    <div class="auth-dots">
+      <div class="dot active"></div>
+      <div class="dot"></div>
+      <div class="dot"></div>
+    </div>
+  </div>
+</div>
+
+<div class="auth-panel">
+  {% if mode == 'signin' %}
+  <div class="panel-title">Welcome back</div>
+  <div class="panel-sub">Sign in to your account to continue</div>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+      <div class="alert alert-{{ cat }}">{{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+  <form method="POST">
+    <div class="form-group">
+      <label class="form-label">Username</label>
+      <input name="username" class="form-input" placeholder="Enter your username" required>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input name="password" type="password" class="form-input" placeholder="Enter your password" required>
+    </div>
+    <button type="submit" class="btn-submit">Sign In →</button>
+  </form>
+  <div class="default-hint">
+    Default admin: <b>admin</b> / <b>admin123</b>
+  </div>
+  <div class="switch-link">Don't have an account? <a href="{{ url_for('signup') }}">Create one</a></div>
+
+  {% else %}
+  <div class="panel-title">Create Account</div>
+  <div class="panel-sub">Join the BCA diagnostic system</div>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+      <div class="alert alert-{{ cat }}">{{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+  <form method="POST">
+    <div class="form-group">
+      <label class="form-label">Full Name</label>
+      <input name="full_name" class="form-input" placeholder="Dr. Jane Smith" required>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input name="email" type="email" class="form-input" placeholder="doctor@hospital.com" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Contact (Optional)</label>
+        <input name="contact" class="form-input" placeholder="+250 7...">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Username</label>
+      <input name="username" class="form-input" placeholder="Choose a username" required>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input name="password" type="password" class="form-input" placeholder="Create password" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Confirm Password</label>
+        <input name="confirm_password" type="password" class="form-input" placeholder="Confirm" required>
+      </div>
+    </div>
+    <button type="submit" class="btn-submit">Create Account →</button>
+  </form>
+  <div class="switch-link">Already have an account? <a href="{{ url_for('signin') }}">Sign in</a></div>
+  {% endif %}
+</div>
+</body>
+</html>

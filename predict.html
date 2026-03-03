@@ -1,0 +1,288 @@
+{% extends 'base.html' %}
+{% block title %}New Prediction — BCA System{% endblock %}
+{% block page_title %}New Prediction{% endblock %}
+{% block page_sub %}Enter patient info and features, or upload a cell image for auto-extraction{% endblock %}
+
+{% block extra_styles %}
+<style>
+.feature-section {
+  background:var(--surface2); border-radius:10px; padding:18px;
+  border:1px solid var(--border); margin-bottom:16px;
+}
+.feature-section h4 { font-size:12px; color:var(--text3); text-transform:uppercase; letter-spacing:0.8px; margin-bottom:14px; }
+.img-result-panel {
+  background:var(--surface2); border:1px solid var(--border); border-radius:12px;
+  padding:20px; margin-top:20px; display:none;
+}
+.extracted-badge {
+  display:inline-flex; align-items:center; gap:6px; background:rgba(16,185,129,0.15);
+  color:#6ee7b7; padding:4px 10px; border-radius:20px; font-size:11px; font-weight:600;
+  margin-left:8px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="tabs" id="main-tabs">
+  <button class="tab-btn active" onclick="switchTab('manual')">✏️ Manual Entry</button>
+  <button class="tab-btn" onclick="switchTab('image')">🖼️ Image Analysis</button>
+</div>
+
+<!-- IMAGE TAB -->
+<div class="tab-content" id="tab-image">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Upload Cytology Image</div></div>
+      <div class="upload-area" id="drop-zone">
+        <input type="file" id="img-input" accept="image/*">
+        <div class="upload-icon">🔬</div>
+        <div class="upload-title">Drop image here or click to browse</div>
+        <div class="upload-sub">Supports JPG, PNG, TIFF — cytology or histology images</div>
+      </div>
+      <img id="img-preview" class="img-preview">
+      <div class="processing" id="processing">
+        <div class="spinner"></div>
+        <div style="color:var(--text3);font-size:14px">Analyzing image features...</div>
+      </div>
+      <div id="img-result-panel" class="img-result-panel" style="display:none">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+          <div class="card-title">Extracted Features <span class="extracted-badge">✓ Auto-extracted</span></div>
+          <button onclick="useFeatures()" class="btn btn-success btn-sm">Use These Features →</button>
+        </div>
+        <div id="img-pred-result" style="margin-bottom:12px;padding:12px 16px;border-radius:8px"></div>
+        <div class="features-grid" id="img-features-grid"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title" style="margin-bottom:16px">About Image Processing</div>
+      <div style="color:var(--text3);font-size:14px;line-height:1.7">
+        <p style="margin-bottom:12px">Upload a <strong style="color:var(--text)">fine-needle aspiration (FNA)</strong> cytology image or any breast tissue microscopy image.</p>
+        <p style="margin-bottom:12px">The system automatically extracts all <strong style="color:var(--text)">30 Wisconsin Breast Cancer features</strong> including:</p>
+        <ul style="padding-left:20px;margin-bottom:12px">
+          <li>Mean values (radius, texture, perimeter, area...)</li>
+          <li>Standard error values</li>
+          <li>Worst (largest) values</li>
+        </ul>
+        <p>Extracted features are then passed to the ML model for diagnosis prediction.</p>
+      </div>
+      <div style="margin-top:20px;padding:14px;background:rgba(59,130,246,0.08);border-radius:8px;border:1px solid rgba(59,130,246,0.2)">
+        <div style="font-size:12px;color:var(--text3);margin-bottom:8px;font-weight:600">🤖 AI-POWERED VALIDATION</div>
+        <div style="font-size:13px;color:var(--text2)">
+          This system uses <strong style="color:var(--text)">Claude Vision AI</strong> to verify that uploaded images are genuine breast cytology or histology slides — not regular photos, X-rays, MRI, ultrasound, or unrelated microscopy.<br><br>
+          <strong style="color:var(--accent2)">Setup:</strong> Set your <code style="background:var(--bg);padding:2px 6px;border-radius:4px">ANTHROPIC_API_KEY</code> environment variable before starting the app.<br><br>
+          <span style="color:var(--text3);font-size:12px">Without an API key, a basic CV fallback is used which may be less accurate.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MANUAL TAB + FORM (shared patient info + features) -->
+<div class="tab-content active" id="tab-manual">
+<form method="POST" enctype="multipart/form-data" id="main-form">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
+    <!-- Left: Patient Info -->
+    <div class="card">
+      <div class="card-header"><div class="card-title">Patient Information</div></div>
+      <div class="form-group">
+        <label class="form-label">Full Name <span style="color:#ef4444">*</span></label>
+        <input name="full_name" class="form-input" placeholder="Patient full name" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Contact (Optional)</label>
+        <input name="contact" class="form-input" placeholder="+250 7...">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email (Optional)</label>
+        <input name="email" type="email" class="form-input" placeholder="patient@email.com">
+      </div>
+      <div style="padding:12px;background:rgba(59,130,246,0.08);border-radius:8px;border:1px solid rgba(59,130,246,0.2);font-size:12px;color:var(--text3)">
+        ℹ️ Patient ID is auto-generated by the system
+      </div>
+    </div>
+
+    <!-- Right: Feature Group Mean -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Features — Mean Values</div>
+      </div>
+      <div class="form-row-3">
+        <div class="form-group"><label class="form-label">Radius Mean</label><input name="radius_mean" type="number" step="any" class="form-input feature-inp" placeholder="14.1"></div>
+        <div class="form-group"><label class="form-label">Texture Mean</label><input name="texture_mean" type="number" step="any" class="form-input feature-inp" placeholder="19.2"></div>
+        <div class="form-group"><label class="form-label">Perimeter Mean</label><input name="perimeter_mean" type="number" step="any" class="form-input feature-inp" placeholder="92.0"></div>
+        <div class="form-group"><label class="form-label">Area Mean</label><input name="area_mean" type="number" step="any" class="form-input feature-inp" placeholder="654.9"></div>
+        <div class="form-group"><label class="form-label">Smoothness Mean</label><input name="smoothness_mean" type="number" step="any" class="form-input feature-inp" placeholder="0.096"></div>
+        <div class="form-group"><label class="form-label">Compactness Mean</label><input name="compactness_mean" type="number" step="any" class="form-input feature-inp" placeholder="0.104"></div>
+        <div class="form-group"><label class="form-label">Concavity Mean</label><input name="concavity_mean" type="number" step="any" class="form-input feature-inp" placeholder="0.088"></div>
+        <div class="form-group"><label class="form-label">Concave Pts Mean</label><input name="concave_points_mean" type="number" step="any" class="form-input feature-inp" placeholder="0.048"></div>
+        <div class="form-group"><label class="form-label">Symmetry Mean</label><input name="symmetry_mean" type="number" step="any" class="form-input feature-inp" placeholder="0.181"></div>
+        <div class="form-group"><label class="form-label">Fractal Dim Mean</label><input name="fractal_dimension_mean" type="number" step="any" class="form-input feature-inp" placeholder="0.062"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SE + Worst features -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:20px">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Features — Standard Error</div></div>
+      <div class="form-row-3">
+        {% for f in ['radius_se','texture_se','perimeter_se','area_se','smoothness_se','compactness_se','concavity_se','concave_points_se','symmetry_se','fractal_dimension_se'] %}
+        <div class="form-group">
+          <label class="form-label">{{ f.replace('_',' ').title() }}</label>
+          <input name="{{ f }}" type="number" step="any" class="form-input feature-inp" placeholder="0.0">
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Features — Worst Values</div></div>
+      <div class="form-row-3">
+        {% for f in ['radius_worst','texture_worst','perimeter_worst','area_worst','smoothness_worst','compactness_worst','concavity_worst','concave_points_worst','symmetry_worst','fractal_dimension_worst'] %}
+        <div class="form-group">
+          <label class="form-label">{{ f.replace('_',' ').title() }}</label>
+          <input name="{{ f }}" type="number" step="any" class="form-input feature-inp" placeholder="0.0">
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div style="display:flex;justify-content:flex-end;gap:12px;margin-top:20px">
+    <a href="{{ url_for('results') }}" class="btn btn-ghost">Cancel</a>
+    <button type="submit" class="btn btn-primary" style="padding:12px 32px;font-size:15px">🧬 Run Prediction</button>
+  </div>
+</form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function switchTab(t) {
+  document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', ['manual','image'][i]===t));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById('tab-'+t).classList.add('active');
+}
+
+// Check for hash
+if(location.hash === '#image-tab') switchTab('image');
+
+// Image upload
+const imgInput = document.getElementById('img-input');
+const preview = document.getElementById('img-preview');
+const processing = document.getElementById('processing');
+const resultPanel = document.getElementById('img-result-panel');
+let extractedFeatures = {};
+
+imgInput.addEventListener('change', async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  
+  const reader = new FileReader();
+  reader.onload = ev => { preview.src = ev.target.result; preview.style.display='block'; };
+  reader.readAsDataURL(file);
+  
+  processing.classList.add('show');
+  resultPanel.style.display = 'none';
+  
+  // Clear any old validation banners
+  document.getElementById('validation-banner')?.remove();
+
+  const fd = new FormData();
+  fd.append('image', file);
+  
+  try {
+    const res = await fetch('/process-image', { method:'POST', body:fd });
+    const data = await res.json();
+    processing.classList.remove('show');
+
+    // ── REJECTED ──────────────────────────────────────────────────────────
+    if (data.validation === 'reject' || data.error) {
+      preview.style.display = 'none';
+      const banner = document.createElement('div');
+      banner.id = 'validation-banner';
+      banner.innerHTML = `
+        <div style="margin-top:16px;padding:18px 20px;background:rgba(239,68,68,0.12);
+             border:1px solid rgba(239,68,68,0.4);border-radius:10px;display:flex;gap:14px;align-items:flex-start">
+          <div style="font-size:28px;line-height:1">🚫</div>
+          <div>
+            <div style="font-size:14px;font-weight:700;color:#fc8181;margin-bottom:4px">Invalid Image</div>
+            <div style="font-size:13px;color:#fca5a5;line-height:1.5">${data.error || data.validation_message}</div>
+            <div style="margin-top:10px;font-size:12px;color:var(--text3)">
+              ✅ Accepted: H&amp;E stained slides, FNA cytology images, histopathology microscopy<br>
+              ❌ Rejected: regular photos, nature images, X-rays, MRI scans, unrelated images
+            </div>
+          </div>
+        </div>`;
+      document.getElementById('drop-zone').after(banner);
+      // Reset file input
+      imgInput.value = '';
+      return;
+    }
+    
+    // ── WARNING ───────────────────────────────────────────────────────────
+    if (data.validation === 'warning') {
+      const banner = document.createElement('div');
+      banner.id = 'validation-banner';
+      banner.innerHTML = `
+        <div style="margin-top:12px;padding:12px 16px;background:rgba(245,158,11,0.12);
+             border:1px solid rgba(245,158,11,0.4);border-radius:8px;display:flex;gap:10px;align-items:center">
+          <div style="font-size:20px">⚠️</div>
+          <div style="font-size:13px;color:#fcd34d;line-height:1.5">${data.validation_message}</div>
+        </div>`;
+      document.getElementById('drop-zone').after(banner);
+    }
+
+    // ── SUCCESS (ok or warning) ───────────────────────────────────────────
+    extractedFeatures = data.features;
+    resultPanel.style.display = 'block';
+    
+    const isM = data.result === 'Malignant';
+    document.getElementById('img-pred-result').innerHTML = `
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="font-size:28px">${isM ? '🔴' : '🟢'}</div>
+        <div>
+          <div style="font-size:18px;font-weight:700;color:${isM?'#fc8181':'#6ee7b7'}">${data.result}</div>
+          <div style="font-size:13px;color:var(--text3)">${data.confidence}% confidence</div>
+        </div>
+      </div>`;
+    document.getElementById('img-pred-result').style.background = isM ? 'rgba(239,68,68,0.1)' : 'rgba(16,185,129,0.1)';
+    
+    const grid = document.getElementById('img-features-grid');
+    grid.innerHTML = '';
+    for(const [k,v] of Object.entries(data.features)) {
+      grid.innerHTML += `<div class="feature-item"><span class="feature-name">${k.replace(/_/g,' ')}</span><span class="feature-val">${v}</span></div>`;
+    }
+  } catch(err) {
+    processing.classList.remove('show');
+    alert('Processing failed: ' + err.message);
+  }
+});
+
+// Drag and drop
+const dropZone = document.getElementById('drop-zone');
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith('image/')) {
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    imgInput.files = dt.files;
+    imgInput.dispatchEvent(new Event('change'));
+  }
+});
+
+function useFeatures() {
+  if (!Object.keys(extractedFeatures).length) return;
+  // Switch to manual tab and fill fields
+  switchTab('manual');
+  for(const [k,v] of Object.entries(extractedFeatures)) {
+    const inp = document.querySelector(`[name="${k}"]`);
+    if(inp) { inp.value = v; inp.style.borderColor='#10b981'; }
+  }
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+</script>
+{% endblock %}

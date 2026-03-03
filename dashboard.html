@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard — BCA System{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_sub %}Welcome back, {{ session.get('full_name','') }} 👋{% endblock %}
+
+{% block content %}
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-icon">👤</div>
+    <div class="stat-label">Total Patients</div>
+    <div class="stat-value" style="color:#60a5fa">{{ stats.total_patients }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon">🧬</div>
+    <div class="stat-label">Predictions Made</div>
+    <div class="stat-value" style="color:#a78bfa">{{ stats.total_predictions }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon">⚠️</div>
+    <div class="stat-label">Malignant Cases</div>
+    <div class="stat-value" style="color:#fc8181">{{ stats.malignant }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon">✅</div>
+    <div class="stat-label">Benign Cases</div>
+    <div class="stat-value" style="color:#6ee7b7">{{ stats.benign }}</div>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:20px">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Recent Predictions</div>
+      <a href="{{ url_for('predict') }}" class="btn btn-primary btn-sm">+ New</a>
+    </div>
+    {% if recent %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Patient ID</th><th>Name</th><th>Diagnosis</th><th>Confidence</th><th>Date</th>
+        </tr></thead>
+        <tbody>
+        {% for r in recent %}
+        <tr>
+          <td><code style="color:var(--accent2);font-size:12px">{{ r.patient_id }}</code></td>
+          <td>{{ r.full_name }}</td>
+          <td>
+            <span class="badge badge-{{ 'malignant' if r.result=='Malignant' else 'benign' }}">
+              {{ '🔴' if r.result=='Malignant' else '🟢' }} {{ r.result }}
+            </span>
+          </td>
+          <td>
+            <div style="display:flex;align-items:center;gap:8px">
+              <div class="conf-bar" style="width:80px">
+                <div class="conf-fill" style="width:{{ r.confidence }}%;background:{{ '#ef4444' if r.result=='Malignant' else '#10b981' }}"></div>
+              </div>
+              <span style="font-size:12px;color:var(--text2)">{{ r.confidence }}%</span>
+            </div>
+          </td>
+          <td style="color:var(--text3);font-size:12px">{{ r.created_at[:10] }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:40px;color:var(--text3)">
+      <div style="font-size:40px;margin-bottom:12px">🧬</div>
+      <div>No predictions yet. <a href="{{ url_for('predict') }}" style="color:var(--accent)">Create your first one.</a></div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:16px">
+    <div class="card" style="background:linear-gradient(135deg,rgba(59,130,246,0.1),rgba(139,92,246,0.1));border-color:rgba(59,130,246,0.3)">
+      <div style="font-size:28px;margin-bottom:12px">🔬</div>
+      <div style="font-size:15px;font-weight:600;margin-bottom:6px">Image Analysis</div>
+      <div style="font-size:13px;color:var(--text3);margin-bottom:16px">Upload a cytology image to automatically extract all 30 diagnostic features</div>
+      <a href="{{ url_for('predict') }}#image-tab" class="btn btn-primary" style="width:100%;justify-content:center">Upload Image</a>
+    </div>
+    
+    {% if stats.total_predictions > 0 %}
+    <div class="card">
+      <div class="card-title" style="margin-bottom:16px">Distribution</div>
+      <div style="display:flex;height:10px;border-radius:5px;overflow:hidden;margin-bottom:12px">
+        {% set total = stats.malignant + stats.benign %}
+        {% if total > 0 %}
+        <div style="width:{{ (stats.malignant/total*100)|round }}%;background:#ef4444"></div>
+        <div style="width:{{ (stats.benign/total*100)|round }}%;background:#10b981"></div>
+        {% endif %}
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:12px">
+        <span style="color:#fc8181">🔴 Malignant {{ (stats.malignant/total*100)|round if total > 0 else 0 }}%</span>
+        <span style="color:#6ee7b7">🟢 Benign {{ (stats.benign/total*100)|round if total > 0 else 0 }}%</span>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if session.get('role') == 'admin' %}
+    <div class="card">
+      <div class="card-title" style="margin-bottom:12px">Quick Export</div>
+      <a href="{{ url_for('export_all_pdf') }}" class="btn btn-ghost" style="width:100%;justify-content:center">
+        📄 Export All Reports
+      </a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

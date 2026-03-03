@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% block title %}Prediction Detail — BCA System{% endblock %}
+{% block page_title %}Prediction Detail{% endblock %}
+{% block page_sub %}Patient: {{ pred.full_name }} — {{ pred.patient_id }}{% endblock %}
+{% block topbar_actions %}
+<a href="{{ url_for('edit_prediction', pred_id=pred.id) }}" class="btn btn-ghost btn-sm">✏️ Edit</a>
+<a href="{{ url_for('export_patient_pdf', patient_id=pred.patient_id) }}" class="btn btn-primary btn-sm">📄 Export PDF</a>
+{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:1fr 1.5fr;gap:24px">
+  <!-- Left panel -->
+  <div style="display:flex;flex-direction:column;gap:20px">
+    <div class="card">
+      <div class="card-title" style="margin-bottom:16px">Patient Info</div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        {% for label, val in [('Patient ID', pred.patient_id), ('Full Name', pred.full_name), ('Contact', pred.contact or '—'), ('Email', pred.email or '—'), ('Date', pred.created_at[:16])] %}
+        <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)">
+          <span style="color:var(--text3);font-size:13px">{{ label }}</span>
+          <span style="font-size:13px;font-weight:500">{{ val }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card result-{{ 'malignant' if pred.result=='Malignant' else 'benign' }}" style="border-color:{{ '#ef4444' if pred.result=='Malignant' else '#10b981' }}20">
+      <div style="text-align:center;padding:16px 0">
+        <div style="font-size:48px;margin-bottom:8px">{{ '🔴' if pred.result=='Malignant' else '🟢' }}</div>
+        <div style="font-size:28px;font-weight:700;color:{{ '#fc8181' if pred.result=='Malignant' else '#6ee7b7' }}">{{ pred.result }}</div>
+        <div style="font-size:15px;color:var(--text3);margin-top:4px">Confidence: {{ pred.confidence }}%</div>
+        <div class="conf-bar" style="max-width:200px;margin:12px auto 0">
+          <div class="conf-fill" style="width:{{ pred.confidence }}%;background:{{ '#ef4444' if pred.result=='Malignant' else '#10b981' }}"></div>
+        </div>
+      </div>
+    </div>
+
+    {% if pred.image_path %}
+    <div class="card">
+      <div class="card-title" style="margin-bottom:12px">Cell Image</div>
+      <img src="/{{ pred.image_path }}" style="width:100%;border-radius:8px">
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Right panel: features -->
+  <div class="card">
+    <div class="card-title" style="margin-bottom:20px">Diagnostic Features</div>
+    
+    {% set mean_features = [('radius_mean', pred.radius_mean), ('texture_mean', pred.texture_mean), ('perimeter_mean', pred.perimeter_mean), ('area_mean', pred.area_mean), ('smoothness_mean', pred.smoothness_mean), ('compactness_mean', pred.compactness_mean), ('concavity_mean', pred.concavity_mean), ('concave_points_mean', pred.concave_points_mean), ('symmetry_mean', pred.symmetry_mean), ('fractal_dimension_mean', pred.fractal_dimension_mean)] %}
+    
+    <div class="form-section-title">Mean Values</div>
+    <div class="features-grid" style="margin-bottom:20px">
+      {% for name, val in mean_features %}
+      <div class="feature-item">
+        <span class="feature-name">{{ name.replace('_',' ') }}</span>
+        <span class="feature-val">{{ "%.4f"|format(val or 0) }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    
+    {% set se_features = [('radius_se', pred.radius_se), ('texture_se', pred.texture_se), ('perimeter_se', pred.perimeter_se), ('area_se', pred.area_se), ('smoothness_se', pred.smoothness_se), ('compactness_se', pred.compactness_se), ('concavity_se', pred.concavity_se), ('concave_points_se', pred.concave_points_se), ('symmetry_se', pred.symmetry_se), ('fractal_dimension_se', pred.fractal_dimension_se)] %}
+    <div class="form-section-title">Standard Error</div>
+    <div class="features-grid" style="margin-bottom:20px">
+      {% for name, val in se_features %}
+      <div class="feature-item">
+        <span class="feature-name">{{ name.replace('_',' ') }}</span>
+        <span class="feature-val">{{ "%.4f"|format(val or 0) }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    
+    {% set worst_features = [('radius_worst', pred.radius_worst), ('texture_worst', pred.texture_worst), ('perimeter_worst', pred.perimeter_worst), ('area_worst', pred.area_worst), ('smoothness_worst', pred.smoothness_worst), ('compactness_worst', pred.compactness_worst), ('concavity_worst', pred.concavity_worst), ('concave_points_worst', pred.concave_points_worst), ('symmetry_worst', pred.symmetry_worst), ('fractal_dimension_worst', pred.fractal_dimension_worst)] %}
+    <div class="form-section-title">Worst Values</div>
+    <div class="features-grid">
+      {% for name, val in worst_features %}
+      <div class="feature-item">
+        <span class="feature-name">{{ name.replace('_',' ') }}</span>
+        <span class="feature-val">{{ "%.4f"|format(val or 0) }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

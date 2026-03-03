@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}BCA System{% endblock %}</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0e1a;
+  --surface: #111827;
+  --surface2: #1a2235;
+  --border: #1e2d4a;
+  --accent: #3b82f6;
+  --accent2: #60a5fa;
+  --danger: #ef4444;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --text: #e2e8f0;
+  --text2: #94a3b8;
+  --text3: #64748b;
+  --malignant: #ef4444;
+  --benign: #10b981;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width:6px; }
+::-webkit-scrollbar-track { background:var(--surface); }
+::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+
+/* Layout */
+.app-layout { display:flex; min-height:100vh; }
+
+/* Sidebar */
+.sidebar {
+  width:260px; min-height:100vh; background:var(--surface);
+  border-right:1px solid var(--border); position:fixed; top:0; left:0;
+  display:flex; flex-direction:column; z-index:100;
+}
+.sidebar-brand {
+  padding:28px 24px 20px;
+  border-bottom:1px solid var(--border);
+}
+.brand-icon {
+  width:42px; height:42px; background:linear-gradient(135deg,#3b82f6,#8b5cf6);
+  border-radius:12px; display:flex; align-items:center; justify-content:center;
+  font-size:20px; margin-bottom:12px;
+}
+.brand-title { font-family:'Playfair Display',serif; font-size:18px; font-weight:700; color:var(--text); }
+.brand-sub { font-size:11px; color:var(--text3); letter-spacing:0.5px; margin-top:2px; }
+
+.nav-section { padding:12px 16px 4px; }
+.nav-label { font-size:10px; color:var(--text3); letter-spacing:1.5px; text-transform:uppercase; padding:0 8px; margin-bottom:6px; }
+.nav-item {
+  display:flex; align-items:center; gap:10px; padding:9px 12px;
+  border-radius:8px; color:var(--text2); text-decoration:none;
+  font-size:14px; font-weight:500; transition:all 0.2s; cursor:pointer;
+  border:none; background:none; width:100%; text-align:left;
+}
+.nav-item:hover { background:var(--surface2); color:var(--text); }
+.nav-item.active { background:rgba(59,130,246,0.15); color:var(--accent2); }
+.nav-item .icon { width:18px; text-align:center; font-size:15px; }
+.nav-item .badge {
+  margin-left:auto; background:var(--accent); color:white;
+  font-size:10px; padding:2px 7px; border-radius:10px; font-weight:600;
+}
+
+.sidebar-footer {
+  margin-top:auto; padding:16px; border-top:1px solid var(--border);
+}
+.user-card {
+  display:flex; align-items:center; gap:10px; padding:10px;
+  border-radius:8px; background:var(--surface2);
+}
+.user-avatar {
+  width:34px; height:34px; border-radius:8px;
+  background:linear-gradient(135deg,#3b82f6,#8b5cf6);
+  display:flex; align-items:center; justify-content:center;
+  font-size:13px; font-weight:700; color:white; flex-shrink:0;
+}
+.user-name { font-size:13px; font-weight:600; }
+.user-role { font-size:11px; color:var(--text3); }
+.logout-btn {
+  margin-left:auto; background:none; border:none; color:var(--text3);
+  cursor:pointer; font-size:16px; padding:4px;
+}
+.logout-btn:hover { color:var(--danger); }
+
+/* Main content */
+.main { margin-left:260px; flex:1; }
+.topbar {
+  padding:20px 32px; border-bottom:1px solid var(--border);
+  background:var(--surface); display:flex; align-items:center; justify-content:space-between;
+}
+.page-title { font-size:22px; font-weight:700; }
+.page-sub { font-size:13px; color:var(--text3); margin-top:2px; }
+.topbar-actions { display:flex; gap:10px; }
+
+.content { padding:32px; }
+
+/* Cards */
+.card {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:14px; padding:24px;
+}
+.card-header { margin-bottom:20px; display:flex; align-items:center; justify-content:space-between; }
+.card-title { font-size:16px; font-weight:600; }
+
+/* Stats grid */
+.stats-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:16px; margin-bottom:24px; }
+.stat-card {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:14px; padding:20px; position:relative; overflow:hidden;
+}
+.stat-card::before {
+  content:''; position:absolute; top:0; right:0;
+  width:80px; height:80px; border-radius:50%;
+  background:var(--accent); opacity:0.05;
+  transform:translate(20px,-20px);
+}
+.stat-label { font-size:12px; color:var(--text3); text-transform:uppercase; letter-spacing:0.5px; }
+.stat-value { font-size:32px; font-weight:700; margin:4px 0; font-family:'DM Mono',monospace; }
+.stat-icon { font-size:28px; position:absolute; top:20px; right:20px; opacity:0.3; }
+
+/* Buttons */
+.btn {
+  display:inline-flex; align-items:center; gap:8px;
+  padding:9px 18px; border-radius:8px; font-size:14px; font-weight:600;
+  cursor:pointer; transition:all 0.2s; border:none; text-decoration:none;
+  font-family:inherit;
+}
+.btn-primary { background:var(--accent); color:white; }
+.btn-primary:hover { background:#2563eb; transform:translateY(-1px); }
+.btn-success { background:var(--success); color:white; }
+.btn-danger { background:var(--danger); color:white; }
+.btn-ghost { background:var(--surface2); color:var(--text); border:1px solid var(--border); }
+.btn-ghost:hover { border-color:var(--accent); color:var(--accent); }
+.btn-sm { padding:6px 12px; font-size:12px; }
+.btn-icon { padding:8px; }
+
+/* Table */
+.table-wrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; }
+th { text-align:left; padding:12px 16px; font-size:11px; color:var(--text3); text-transform:uppercase; letter-spacing:0.5px; border-bottom:1px solid var(--border); }
+td { padding:14px 16px; border-bottom:1px solid var(--border); font-size:14px; vertical-align:middle; }
+tr:last-child td { border-bottom:none; }
+tr:hover td { background:var(--surface2); }
+
+/* Badge */
+.badge { display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:20px; font-size:12px; font-weight:600; }
+.badge-malignant { background:rgba(239,68,68,0.15); color:#fc8181; }
+.badge-benign { background:rgba(16,185,129,0.15); color:#6ee7b7; }
+.badge-admin { background:rgba(139,92,246,0.15); color:#c4b5fd; }
+.badge-doctor { background:rgba(59,130,246,0.15); color:#93c5fd; }
+
+/* Forms */
+.form-group { margin-bottom:18px; }
+.form-label { display:block; font-size:13px; color:var(--text2); margin-bottom:6px; font-weight:500; }
+.form-input {
+  width:100%; padding:10px 14px; background:var(--bg); border:1px solid var(--border);
+  border-radius:8px; color:var(--text); font-size:14px; font-family:inherit;
+  transition:border-color 0.2s;
+}
+.form-input:focus { outline:none; border-color:var(--accent); }
+.form-input::placeholder { color:var(--text3); }
+.form-row { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.form-row-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; }
+.form-section { margin-bottom:28px; }
+.form-section-title {
+  font-size:13px; font-weight:600; color:var(--text3); text-transform:uppercase;
+  letter-spacing:0.8px; margin-bottom:14px; padding-bottom:8px;
+  border-bottom:1px solid var(--border);
+}
+
+/* Alerts */
+.alert { padding:12px 16px; border-radius:8px; font-size:14px; margin-bottom:16px; display:flex; align-items:center; gap:10px; }
+.alert-error { background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); color:#fc8181; }
+.alert-success { background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.3); color:#6ee7b7; }
+
+/* Result display */
+.result-banner {
+  padding:20px 24px; border-radius:12px; display:flex; align-items:center; gap:16px;
+  margin-bottom:20px;
+}
+.result-malignant { background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); }
+.result-benign { background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.3); }
+.result-icon { font-size:36px; }
+.result-label { font-size:22px; font-weight:700; }
+.result-conf { font-size:14px; color:var(--text2); margin-top:2px; }
+
+/* Confidence bar */
+.conf-bar { width:100%; height:8px; background:var(--border); border-radius:4px; overflow:hidden; margin-top:8px; }
+.conf-fill { height:100%; border-radius:4px; transition:width 1s ease; }
+
+/* Tabs */
+.tabs { display:flex; gap:4px; margin-bottom:24px; background:var(--surface2); padding:4px; border-radius:10px; }
+.tab-btn {
+  flex:1; padding:8px 16px; border-radius:7px; border:none; background:none;
+  color:var(--text3); font-size:13px; font-weight:600; cursor:pointer; transition:all 0.2s;
+  font-family:inherit;
+}
+.tab-btn.active { background:var(--surface); color:var(--text); }
+.tab-content { display:none; }
+.tab-content.active { display:block; }
+
+/* Image upload area */
+.upload-area {
+  border:2px dashed var(--border); border-radius:12px; padding:40px;
+  text-align:center; cursor:pointer; transition:all 0.2s; position:relative;
+}
+.upload-area:hover, .upload-area.dragover { border-color:var(--accent); background:rgba(59,130,246,0.05); }
+.upload-icon { font-size:40px; margin-bottom:12px; opacity:0.5; }
+.upload-title { font-size:16px; font-weight:600; margin-bottom:6px; }
+.upload-sub { font-size:13px; color:var(--text3); }
+.upload-area input[type=file] { position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; }
+
+/* Feature grid display */
+.features-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:10px; margin-top:16px; }
+.feature-item {
+  background:var(--surface2); border:1px solid var(--border); border-radius:8px;
+  padding:10px 14px; display:flex; justify-content:space-between; align-items:center;
+}
+.feature-name { font-size:12px; color:var(--text3); }
+.feature-val { font-size:14px; font-weight:600; font-family:'DM Mono',monospace; color:var(--accent2); }
+
+/* Image preview */
+.img-preview { max-width:100%; max-height:300px; border-radius:10px; margin-top:12px; display:none; }
+
+/* Processing loader */
+.processing { display:none; text-align:center; padding:30px; }
+.processing.show { display:block; }
+.spinner {
+  width:40px; height:40px; border:3px solid var(--border);
+  border-top-color:var(--accent); border-radius:50%;
+  animation:spin 0.8s linear infinite; margin:0 auto 12px;
+}
+@keyframes spin { to { transform:rotate(360deg); } }
+
+/* Fade in */
+.fade-in { animation:fadeIn 0.4s ease; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+
+/* Responsive */
+@media (max-width:768px) {
+  .sidebar { transform:translateX(-100%); }
+  .main { margin-left:0; }
+  .form-row, .form-row-3 { grid-template-columns:1fr; }
+}
+</style>
+{% block extra_styles %}{% endblock %}
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon">🔬</div>
+      <div class="brand-title">BCA System</div>
+      <div class="brand-sub">Breast Cancer Analysis</div>
+    </div>
+    <nav class="nav-section">
+      <div class="nav-label">Main</div>
+      <a href="{{ url_for('dashboard') }}" class="nav-item {% if request.endpoint=='dashboard' %}active{% endif %}">
+        <span class="icon">📊</span> Dashboard
+      </a>
+      <a href="{{ url_for('patients') }}" class="nav-item {% if request.endpoint=='patients' %}active{% endif %}">
+        <span class="icon">👤</span> Patients
+      </a>
+    </nav>
+    <nav class="nav-section">
+      <div class="nav-label">Predictions</div>
+      <a href="{{ url_for('predict') }}" class="nav-item {% if request.endpoint=='predict' %}active{% endif %}">
+        <span class="icon">🧬</span> New Prediction
+      </a>
+      <a href="{{ url_for('results') }}" class="nav-item {% if request.endpoint=='results' %}active{% endif %}">
+        <span class="icon">📋</span> View Results
+      </a>
+    </nav>
+    {% if session.get('role') == 'admin' %}
+    <nav class="nav-section">
+      <div class="nav-label">Admin</div>
+      <a href="{{ url_for('export_all_pdf') }}" class="nav-item">
+        <span class="icon">📄</span> Export All PDF
+      </a>
+    </nav>
+    {% endif %}
+    <div class="sidebar-footer">
+      <div class="user-card">
+        <div class="user-avatar">{{ session.get('full_name','?')[0].upper() }}</div>
+        <div>
+          <div class="user-name">{{ session.get('full_name','') }}</div>
+          <div class="user-role">{{ session.get('role','') | capitalize }}</div>
+        </div>
+        <a href="{{ url_for('logout') }}" class="logout-btn" title="Logout">↪</a>
+      </div>
+    </div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <div class="page-title">{% block page_title %}{% endblock %}</div>
+        <div class="page-sub">{% block page_sub %}{% endblock %}</div>
+      </div>
+      <div class="topbar-actions">{% block topbar_actions %}{% endblock %}</div>
+    </div>
+    <div class="content fade-in">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for cat, msg in messages %}
+          <div class="alert alert-{{ cat }}">
+            {{ '⚠️' if cat == 'error' else '✅' }} {{ msg }}
+          </div>
+        {% endfor %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</div>
+{% block scripts %}{% endblock %}
+</body>
+</html>

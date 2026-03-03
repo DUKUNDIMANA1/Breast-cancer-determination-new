@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% block title %}Results — BCA System{% endblock %}
+{% block page_title %}Prediction Results{% endblock %}
+{% block page_sub %}All diagnostic predictions{% endblock %}
+{% block topbar_actions %}
+{% if session.get('role') == 'admin' %}
+<a href="{{ url_for('export_all_pdf') }}" class="btn btn-ghost btn-sm">📄 Export All PDF</a>
+{% endif %}
+<a href="{{ url_for('predict') }}" class="btn btn-primary btn-sm">+ New Prediction</a>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">All Results ({{ results|length }})</div>
+    <input type="text" id="search" class="form-input" placeholder="🔍 Search patient..." style="width:250px;padding:8px 12px;font-size:13px">
+  </div>
+  {% if results %}
+  <div class="table-wrap">
+    <table id="results-table">
+      <thead><tr>
+        <th>Patient ID</th><th>Name</th><th>Contact</th>
+        <th>Diagnosis</th><th>Confidence</th>
+        {% if session.get('role')=='admin' %}<th>Doctor</th>{% endif %}
+        <th>Date</th><th>Actions</th>
+      </tr></thead>
+      <tbody>
+      {% for r in results %}
+      <tr class="result-row">
+        <td><code style="color:var(--accent2);font-size:12px">{{ r.patient_id }}</code></td>
+        <td><strong>{{ r.full_name }}</strong></td>
+        <td style="color:var(--text3);font-size:13px">{{ r.contact or '—' }}</td>
+        <td>
+          <span class="badge badge-{{ 'malignant' if r.result=='Malignant' else 'benign' }}">
+            {{ '🔴' if r.result=='Malignant' else '🟢' }} {{ r.result }}
+          </span>
+        </td>
+        <td>
+          <div style="display:flex;align-items:center;gap:8px">
+            <div class="conf-bar" style="width:70px">
+              <div class="conf-fill" style="width:{{ r.confidence }}%;background:{{ '#ef4444' if r.result=='Malignant' else '#10b981' }}"></div>
+            </div>
+            <span style="font-size:12px;font-family:'DM Mono',monospace">{{ r.confidence }}%</span>
+          </div>
+        </td>
+        {% if session.get('role')=='admin' %}
+        <td style="font-size:13px;color:var(--text3)">{{ r.doctor_name }}</td>
+        {% endif %}
+        <td style="color:var(--text3);font-size:12px">{{ r.created_at[:10] }}</td>
+        <td>
+          <div style="display:flex;gap:6px">
+            <a href="{{ url_for('view_prediction', pred_id=r.id) }}" class="btn btn-ghost btn-icon btn-sm" title="View">👁️</a>
+            <a href="{{ url_for('edit_prediction', pred_id=r.id) }}" class="btn btn-ghost btn-icon btn-sm" title="Edit">✏️</a>
+            <a href="{{ url_for('export_patient_pdf', patient_id=r.patient_id) }}" class="btn btn-ghost btn-icon btn-sm" title="PDF">📄</a>
+            <form method="POST" action="{{ url_for('delete_prediction', pred_id=r.id) }}" onsubmit="return confirm('Delete this prediction?')" style="display:inline">
+              <button type="submit" class="btn btn-danger btn-icon btn-sm" title="Delete">🗑️</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div style="text-align:center;padding:60px;color:var(--text3)">
+    <div style="font-size:48px;margin-bottom:16px">📋</div>
+    <div style="font-size:18px;margin-bottom:8px">No predictions yet</div>
+    <a href="{{ url_for('predict') }}" class="btn btn-primary" style="margin-top:12px">Create First Prediction</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('search').addEventListener('input', function() {
+  const q = this.value.toLowerCase();
+  document.querySelectorAll('.result-row').forEach(row => {
+    row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}Patients — BCA System{% endblock %}
+{% block page_title %}Patients{% endblock %}
+{% block page_sub %}{{ patients|length }} registered patients{% endblock %}
+
+{% block content %}
+<div class="card">
+  {% if patients %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>Patient ID</th><th>Full Name</th><th>Contact</th><th>Email</th><th>Registered</th><th>Actions</th>
+      </tr></thead>
+      <tbody>
+      {% for p in patients %}
+      <tr>
+        <td><code style="color:var(--accent2);font-size:12px">{{ p.patient_id }}</code></td>
+        <td><strong>{{ p.full_name }}</strong></td>
+        <td style="color:var(--text3)">{{ p.contact or '—' }}</td>
+        <td style="color:var(--text3)">{{ p.email or '—' }}</td>
+        <td style="color:var(--text3);font-size:12px">{{ p.created_at[:10] }}</td>
+        <td>
+          <a href="{{ url_for('export_patient_pdf', patient_id=p.patient_id) }}" class="btn btn-ghost btn-sm">📄 PDF</a>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div style="text-align:center;padding:60px;color:var(--text3)">
+    <div style="font-size:48px;margin-bottom:16px">👤</div>
+    <div>No patients yet. <a href="{{ url_for('predict') }}" style="color:var(--accent)">Create a prediction</a> to add patients.</div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

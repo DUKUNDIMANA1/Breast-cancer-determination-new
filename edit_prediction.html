@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block title %}Edit Prediction{% endblock %}
+{% block page_title %}Edit Prediction{% endblock %}
+{% block page_sub %}Patient ID: {{ pred.patient_id }}{% endblock %}
+
+{% block content %}
+<form method="POST">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
+    <div class="card">
+      <div class="card-title" style="margin-bottom:16px">Patient Info</div>
+      <div class="form-group"><label class="form-label">Full Name</label>
+        <input name="full_name" class="form-input" value="{{ pred.full_name }}" required></div>
+      <div class="form-group"><label class="form-label">Contact</label>
+        <input name="contact" class="form-input" value="{{ pred.contact or '' }}"></div>
+      <div class="form-group"><label class="form-label">Email</label>
+        <input name="email" class="form-input" value="{{ pred.email or '' }}"></div>
+    </div>
+    <div class="card" style="background:rgba(59,130,246,0.05)">
+      <div class="card-title" style="margin-bottom:12px">Current Result</div>
+      <span class="badge badge-{{ 'malignant' if pred.result=='Malignant' else 'benign' }}" style="font-size:14px;padding:8px 16px">
+        {{ '🔴' if pred.result=='Malignant' else '🟢' }} {{ pred.result }} — {{ pred.confidence }}%
+      </span>
+      <div style="margin-top:12px;font-size:13px;color:var(--text3)">Updating features will recalculate the diagnosis.</div>
+    </div>
+  </div>
+  
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;margin-top:20px">
+    <div class="card">
+      <div class="card-title" style="margin-bottom:14px">Mean Features</div>
+      {% for f in ['radius_mean','texture_mean','perimeter_mean','area_mean','smoothness_mean','compactness_mean','concavity_mean','concave_points_mean','symmetry_mean','fractal_dimension_mean'] %}
+      <div class="form-group">
+        <label class="form-label">{{ f.replace('_',' ').title() }}</label>
+        <input name="{{ f }}" type="number" step="any" class="form-input" value="{{ "%.4f"|format(pred[f] or 0) }}">
+      </div>
+      {% endfor %}
+    </div>
+    <div class="card">
+      <div class="card-title" style="margin-bottom:14px">SE Features</div>
+      {% for f in ['radius_se','texture_se','perimeter_se','area_se','smoothness_se','compactness_se','concavity_se','concave_points_se','symmetry_se','fractal_dimension_se'] %}
+      <div class="form-group">
+        <label class="form-label">{{ f.replace('_',' ').title() }}</label>
+        <input name="{{ f }}" type="number" step="any" class="form-input" value="{{ "%.4f"|format(pred[f] or 0) }}">
+      </div>
+      {% endfor %}
+    </div>
+    <div class="card">
+      <div class="card-title" style="margin-bottom:14px">Worst Features</div>
+      {% for f in ['radius_worst','texture_worst','perimeter_worst','area_worst','smoothness_worst','compactness_worst','concavity_worst','concave_points_worst','symmetry_worst','fractal_dimension_worst'] %}
+      <div class="form-group">
+        <label class="form-label">{{ f.replace('_',' ').title() }}</label>
+        <input name="{{ f }}" type="number" step="any" class="form-input" value="{{ "%.4f"|format(pred[f] or 0) }}">
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  
+  <div style="display:flex;justify-content:flex-end;gap:12px;margin-top:20px">
+    <a href="{{ url_for('results') }}" class="btn btn-ghost">Cancel</a>
+    <button type="submit" class="btn btn-primary" style="padding:12px 32px">💾 Save & Recalculate</button>
+  </div>
+</form>
+{% endblock %}
